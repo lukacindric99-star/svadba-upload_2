@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Svadba 📸</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #fff5f5;
+      text-align: center;
+      padding: 40px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #555;
+      margin-bottom: 30px;
+    }
+
+    button {
+      width: 90%;
+      max-width: 320px;
+      padding: 18px;
+      margin: 12px auto;
+      display: block;
+      border: none;
+      border-radius: 14px;
+      font-size: 18px;
+      background: black;
+      color: white;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-size: 16px;
+      color: #333;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>📸 Svadba uspomene</h1>
+<p>Slikaj ili snimi trenutak ❤️</p>
+
+<button onclick="openCam('photo')">📸 Slikaj fotku</button>
+<button onclick="openCam('video')">🎥 Snimi video</button>
+
+<input id="fileInput" type="file" style="display:none"/>
+
+<div id="status"></div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxx_t4wCkXmdN153MxFHox7p3CGP6cqHzpK0OGgCUoaYDrrHjR45d_lnzCPyyk8OeLV/exec";
+
+const fileInput = document.getElementById("fileInput");
+const status = document.getElementById("status");
+
+function openCam(type) {
+  if (type === "photo") {
+    fileInput.accept = "image/*";
+    fileInput.capture = "environment";
+  } else {
+    fileInput.accept = "video/*";
+    fileInput.capture = "camcorder";
+  }
+
+  fileInput.click();
+}
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  status.innerHTML = "⏳ Upload u tijeku...";
+
+  const reader = new FileReader();
+
+  reader.onload = async () => {
+    const base64 = reader.result.split(",")[1];
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          file: base64,
+          name: file.name,
+          type: file.type
+        })
+      });
+
+      const text = await res.text();
+
+      if (text.includes("OK")) {
+        status.innerHTML = "❤️ Uspješno spremljeno!";
+      } else {
+        status.innerHTML = "❌ Greška: " + text;
+      }
+
+    } catch (err) {
+      console.error(err);
+      status.innerHTML = "❌ Upload nije uspio";
+    }
+  };
+
+  reader.readAsDataURL(file);
+});
+</script>
+
+</body>
+</html>
